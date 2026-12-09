@@ -51,7 +51,7 @@ def handle_command(command: str, speak) -> bool:
         return True
 
     date_commands = {
-        "date", "today date", "what is today's date", "what is the date today",
+        "date", "today date", "what is today's date", "what is today s date",\n        "what is todays date", "what is the date today",
         "date batao", "aaj ki date batao", "aaj date batao",
         "aaj ki tareekh batao", "tareekh batao", "tarikh batao",
         "आज की तारीख बताओ", "तारीख बताओ", "आज कौन सी तारीख है",

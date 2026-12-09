@@ -10,15 +10,99 @@ recognizer = sr.Recognizer()
 
 
 def speak(text):
-    print("Guru AI:", text)
+    print("AARVYA AI:", text)
     engine.say(text)
     engine.runAndWait()
 
 
-def listen():
+def recognize_audio(audio):
+    """
+    Try Hindi first, then Indian English.
+    """
+    for language in ["hi-IN", "en-IN"]:
+        try:
+            command = recognizer.recognize_google(
+                audio,
+                language=language
+            )
+            return command.lower().strip()
+
+        except sr.UnknownValueError:
+            continue
+
+    return ""
+
+
+def wait_for_wake_word():
+    """
+    Keep listening until Hey Guru is detected.
+    Returns True when wake word is detected.
+    """
+
+    wake_words = [
+        "hey aarvya",
+        "hey, aarvya",
+        "हे अर्व्या",
+        "ए अर्व्या",
+        "हाय अर्व्या"
+    ]
+
+    print("\nAARVYA AI is waiting for wake word: Hey AARVYA")
+
     try:
         with sr.Microphone() as source:
-            print("\nListening...")
+
+            recognizer.adjust_for_ambient_noise(
+                source,
+                duration=0.7
+            )
+
+            while True:
+                try:
+                    audio = recognizer.listen(
+                        source,
+                        timeout=2,
+                        phrase_time_limit=3
+                    )
+
+                    command = recognize_audio(audio)
+
+                    if command:
+                        print("Detected:", command)
+
+                    # Match wake word in recognized phrase
+                    if any(word in command for word in wake_words):
+                        print("Wake word detected!")
+                        return True
+
+                except sr.WaitTimeoutError:
+                    continue
+
+                except sr.UnknownValueError:
+                    continue
+
+                except sr.RequestError:
+                    print("Internet or speech recognition service unavailable.")
+                    return False
+
+    except OSError:
+        print("Microphone error. Please check your microphone.")
+        return False
+
+    except Exception as error:
+        print("Wake word error:", error)
+        return False
+
+
+def listen():
+    """
+    Listen for one command after wake word.
+    """
+
+    try:
+        with sr.Microphone() as source:
+
+            print("\nListening for your command...")
 
             recognizer.adjust_for_ambient_noise(
                 source,
@@ -33,33 +117,17 @@ def listen():
 
         print("Recognizing...")
 
-        # First try Hindi
-        try:
-            command = recognizer.recognize_google(
-                audio,
-                language="hi-IN"
-            )
+        command = recognize_audio(audio)
+
+        if command:
             print("You:", command)
-            return command.lower().strip()
+            return command
 
-        except sr.UnknownValueError:
-            pass
-
-        # If Hindi recognition fails, try English
-        try:
-            command = recognizer.recognize_google(
-                audio,
-                language="en-IN"
-            )
-            print("You:", command)
-            return command.lower().strip()
-
-        except sr.UnknownValueError:
-            print("Could not understand your voice.")
-            return ""
+        print("Could not understand your command.")
+        return ""
 
     except sr.WaitTimeoutError:
-        print("No speech detected.")
+        print("No command detected.")
         return ""
 
     except sr.RequestError:
@@ -67,7 +135,7 @@ def listen():
         return ""
 
     except OSError:
-        print("Microphone error. Check your microphone.")
+        print("Microphone error.")
         return ""
 
     except Exception as error:

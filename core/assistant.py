@@ -1,313 +1,210 @@
-
+"""Aarvyai voice command routing for V7 (English, Hindi and Hinglish)."""
 import datetime
 import re
 
-from web.web_control import (
-    open_website,
-    google_search,
-    youtube_search,
-    github_search,
-    wikipedia_search
-)
-
+from web.web_control import open_website, google_search, youtube_search, github_search, wikipedia_search
 from pc.pc_control import (
-    open_application,
-    open_folder,
-    search_file,
-    show_cpu,
-    show_ram,
-    show_battery,
-    show_system_info
+    open_application, open_folder, search_file,
+    show_cpu, show_ram, show_battery, show_system_info,
 )
 
 
-def clean_command(command):
+def clean_command(command: str) -> str:
+    """Normalize case, punctuation and repeated spaces."""
     command = command.lower().strip()
-    command = re.sub(r"[^\w\s]", "", command)
-    command = re.sub(r"\s+", " ", command)
-    return command
+    command = re.sub(r"[^\w\s]", " ", command, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", command).strip()
 
 
-def handle_command(command, speak):
-
+def handle_command(command: str, speak) -> bool:
+    """Handle a command and return False only when Aarvyai should exit."""
     command = clean_command(command)
-
     if not command:
         return True
 
-    # -------------------------
-    # EXIT COMMANDS
-    # -------------------------
-
-    exit_commands = [
-        "exit", "quit", "stop", "goodbye",
-        "बंद हो जाओ", "बंद करो", "रुक जाओ",
-        "गुरु बंद हो जाओ", "गुरु रुक जाओ"
-    ]
-
+    exit_commands = {
+        "exit", "quit", "stop", "goodbye", "stop aarvyai", "aarvyai band karo",
+        "band karo", "band ho jao", "रुक जाओ", "बंद करो", "बंद हो जाओ",
+        "आरव्या बंद करो", "आरव्या बंद हो जाओ",
+    }
     if command in exit_commands:
-        speak("Goodbye! Guru AI is shutting down.")
+        speak("Goodbye! Aarvyai is closing.")
         return False
 
-    # -------------------------
-    # GREETING
-    # -------------------------
-
-    greetings = [
-        "hello", "hi", "hey guru",
-        "नमस्ते", "नमस्कार", "हेलो",
-        "हाय गुरु", "नमस्ते गुरु"
-    ]
-
+    greetings = {
+        "hello", "hi", "hey", "hello aarvyai", "namaste", "namaskar",
+        "नमस्ते", "नमस्कार", "हेलो", "हाय आरव्या",
+    }
     if command in greetings:
-        speak("Hello! Namaste. How can I help you?")
+        speak("Hello! Namaste. Main Aarvyai hoon. How can I help?")
         return True
 
-    # -------------------------
-    # TIME
-    # -------------------------
-
-    time_commands = [
-        "time", "what is the time",
-        "समय बताओ", "टाइम बताओ",
-        "अभी कितना समय हुआ है"
-    ]
-
-    if command in time_commands or "time batao" in command:
-        current_time = datetime.datetime.now().strftime("%I:%M %p")
-        speak(f"The current time is {current_time}.")
+    time_commands = {
+        "time", "tell me the time", "what is the time", "what time is it",
+        "time batao", "time kya hua hai", "abhi time kya hua hai",
+        "samay batao", "samay kya hua hai", "abhi kitne baje hain",
+        "अभी कितना समय हुआ है", "समय बताओ", "टाइम बताओ", "अभी कितने बजे हैं",
+    }
+    if command in time_commands or "time batao" in command or "kitne baje" in command:
+        now = datetime.datetime.now().strftime("%I:%M %p")
+        speak(f"The current time is {now}.")
         return True
 
-    # -------------------------
-    # DATE
-    # -------------------------
-
-    date_commands = [
-        "date", "today date",
-        "आज की तारीख बताओ", "तारीख बताओ",
-        "आज कौन सी तारीख है"
-    ]
-
-    if command in date_commands or "date batao" in command:
-        current_date = datetime.datetime.now().strftime("%d %B %Y")
-        speak(f"Today's date is {current_date}.")
+    date_commands = {
+        "date", "today date", "what is today's date", "what is the date today",
+        "date batao", "aaj ki date batao", "aaj date batao",
+        "aaj ki tareekh batao", "tareekh batao", "tarikh batao",
+        "आज की तारीख बताओ", "तारीख बताओ", "आज कौन सी तारीख है",
+    }
+    if command in date_commands or "date batao" in command or "tareekh batao" in command:
+        today = datetime.datetime.now().strftime("%d %B %Y")
+        speak(f"Today's date is {today}.")
         return True
 
-    # -------------------------
-    # SYSTEM INFORMATION
-    # -------------------------
-
-    if "system information" in command or "system info" in command:
+    if any(phrase in command for phrase in (
+        "system information", "system info", "system ki jankari",
+        "सिस्टम जानकारी", "सिस्टम की जानकारी",
+    )):
         show_system_info(speak)
         return True
-
-    if "सिस्टम जानकारी" in command or "system ki jankari" in command:
-        show_system_info(speak)
-        return True
-
-    if "cpu" in command or "सीपीयू" in command:
+    if any(word in command for word in ("cpu", "processor", "सीपीयू")):
         show_cpu(speak)
         return True
-
-    if "ram" in command or "रैम" in command:
+    if any(word in command for word in ("ram", "memory", "रैम")):
         show_ram(speak)
         return True
-
-    if "battery" in command or "बैटरी" in command:
+    if any(word in command for word in ("battery", "बैटरी")):
         show_battery(speak)
         return True
 
-    # -------------------------
-    # FILE SEARCH
-    # -------------------------
-
-    file_prefixes = [
-        "search file for ",
-        "find file ",
-        "file search ",
-        "file dhundo ",
-        "फाइल ढूंढो ",
-        "फाइल खोजो ",
-        "open ",
-        "kholo ",
-        "khol do ",
-        "खोलो ",
-        "खोल दो ",
-        "ओपन "
-    ]   
-
+    file_prefixes = (
+        "search files for ", "search file for ", "search for file ",
+        "find file ", "file search ", "file dhundo ", "file khojo ",
+        "फाइल ढूंढो ", "फ़ाइल ढूंढो ", "फाइल खोजो ", "फ़ाइल खोजो ",
+    )
     for prefix in file_prefixes:
         if command.startswith(prefix):
-            filename = command[len(prefix):].strip()
-
-            if filename:
-                search_file(filename, speak)
+            query = command[len(prefix):].strip()
+            if query:
+                search_file(query, speak)
             else:
                 speak("Please tell me the file name.")
-
             return True
 
-    # -------------------------
-    # WEB SEARCH
-    # -------------------------
-
-    search_patterns = [
+    search_patterns = (
         ("search google for ", google_search),
         ("google par search karo ", google_search),
         ("google pe search karo ", google_search),
-        ("google par search karo ", google_search),
+        ("google par search ", google_search),
         ("गूगल पर सर्च करो ", google_search),
         ("गूगल पर खोजो ", google_search),
-
         ("search youtube for ", youtube_search),
         ("youtube par search karo ", youtube_search),
         ("youtube pe search karo ", youtube_search),
+        ("youtube par search ", youtube_search),
         ("यूट्यूब पर सर्च करो ", youtube_search),
-
+        ("यूट्यूब पर खोजो ", youtube_search),
         ("search github for ", github_search),
         ("github par search karo ", github_search),
+        ("github pe search karo ", github_search),
         ("गिटहब पर सर्च करो ", github_search),
-
         ("search wikipedia for ", wikipedia_search),
         ("wikipedia par search karo ", wikipedia_search),
-        ("विकिपीडिया पर खोजो ", wikipedia_search)
-    ]
-
+        ("विकिपीडिया पर खोजो ", wikipedia_search),
+    )
     for prefix, search_function in search_patterns:
         if command.startswith(prefix):
             query = command[len(prefix):].strip()
-
-            if query:
-                speak(search_function(query))
-            else:
-                speak("Please tell me what to search.")
-
+            speak(search_function(query) if query else "Please tell me what to search.")
             return True
 
-    # -------------------------
-    # OPEN APPLICATIONS
-    # -------------------------
+    if command.startswith("search for "):
+        query = command[len("search for "):].strip()
+        speak(google_search(query) if query else "Please tell me what to search.")
+        return True
 
     app_commands = {
-        "calculator": [
-            "open calculator",
-            "calculator kholo",
-            "calculator khol do",
-            "कैलकुलेटर खोलो",
-            "कैलकुलेटर खोल दो"
-        ],
-
-        "notepad": [
-            "open notepad",
-            "notepad kholo",
-            "notepad khol do",
-            "नोटपैड खोलो"
-        ],
-
-        "paint": [
-            "open paint",
-            "paint kholo",
-            "पेंट खोलो"
-        ],
-
-        "chrome": [
-            "open chrome",
-            "chrome kholo",
-            "क्रोम खोलो"
-        ],
-
-        "vs code": [
-            "open vs code",
-            "open visual studio code",
-            "vs code kholo",
-            "वीएस कोड खोलो"
-        ]
+        "calculator": (
+            "open calculator", "calculator open karo", "calculator kholo",
+            "calculator khol do", "calculator chalao", "खोलो कैलकुलेटर",
+            "कैलकुलेटर खोलो", "कैलकुलेटर खोल दो", "ओपन कैलकुलेटर",
+        ),
+        "notepad": (
+            "open notepad", "notepad open karo", "notepad kholo",
+            "notepad khol do", "खोलो नोटपैड", "नोटपैड खोलो", "ओपन नोटपैड",
+        ),
+        "paint": (
+            "open paint", "paint open karo", "paint kholo",
+            "paint khol do", "पेंट खोलो", "ओपन पेंट",
+        ),
+        "chrome": (
+            "open chrome", "chrome open karo", "chrome kholo",
+            "chrome khol do", "क्रोम खोलो", "ओपन क्रोम",
+        ),
+        "vs code": (
+            "open vs code", "open vscode", "open visual studio code",
+            "vs code open karo", "vs code kholo", "vscode kholo",
+            "वीएस कोड खोलो", "ओपन वीएस कोड",
+        ),
     }
-
     for app, phrases in app_commands.items():
         if command in phrases:
             open_application(app, speak)
             return True
 
-    # -------------------------
-    # OPEN FOLDERS
-    # -------------------------
-
     folder_commands = {
-        "desktop": [
-            "open desktop",
-            "desktop kholo",
-            "डेस्कटॉप खोलो"
-        ],
-
-        "downloads": [
-            "open downloads",
-            "downloads kholo",
-            "डाउनलोड खोलो",
-            "डाउनलोड्स खोलो"
-        ],
-
-        "documents": [
-            "open documents",
-            "documents kholo",
-            "डॉक्यूमेंट खोलो",
-            "डॉक्यूमेंट्स खोलो"
-        ],
-
-        "pictures": [
-            "open pictures",
-            "pictures kholo",
-            "फोटो फोल्डर खोलो",
-            "पिक्चर्स खोलो"
-        ]
+        "desktop": ("open desktop", "desktop kholo", "खोलो डेस्कटॉप", "डेस्कटॉप खोलो"),
+        "downloads": (
+            "open downloads", "downloads kholo", "downloads khol do",
+            "खोलो डाउनलोड", "डाउनलोड खोलो", "डाउनलोड्स खोलो",
+        ),
+        "documents": (
+            "open documents", "documents kholo", "documents khol do",
+            "खोलो डॉक्यूमेंट", "डॉक्यूमेंट खोलो", "डॉक्यूमेंट्स खोलो",
+        ),
+        "pictures": (
+            "open pictures", "pictures kholo", "खोलो पिक्चर्स",
+            "फोटो फोल्डर खोलो", "पिक्चर्स खोलो",
+        ),
     }
-
     for folder, phrases in folder_commands.items():
         if command in phrases:
             open_folder(folder, speak)
             return True
 
-    # -------------------------
-    # OPEN WEBSITES
-    # -------------------------
-
     website_aliases = {
-        "गूगल": "google",
-        "यूट्यूब": "youtube",
-        "जीमेल": "gmail",
-        "गिटहब": "github",
-        "लिंक्डइन": "linkedin",
-        "विकिपीडिया": "wikipedia",
-        "चैट जीपीटी": "chatgpt",
-        "यूट्यूब खोलो": "youtube",
-        "गूगल खोलो": "google",
-        "जीमेल खोलो": "gmail",
-        "गिटहब खोलो": "github",
-        "ओपन यूट्यूब": "youtube",
-        "ओपन गूगल": "google",
-        "ओपन जीमेल": "gmail"
+        "google": "google", "गूगल": "google",
+        "youtube": "youtube", "यूट्यूब": "youtube",
+        "gmail": "gmail", "जीमेल": "gmail",
+        "github": "github", "गिटहब": "github",
+        "linkedin": "linkedin", "लिंक्डइन": "linkedin",
+        "wikipedia": "wikipedia", "विकिपीडिया": "wikipedia",
+        "chatgpt": "chatgpt", "chat gpt": "chatgpt", "चैट जीपीटी": "chatgpt",
+        "reddit": "reddit", "stackoverflow": "stackoverflow",
+        "stack overflow": "stackoverflow",
     }
+    website_phrases = {
+        "google": ("open google", "google kholo", "google khol do", "google open karo", "गूगल खोलो", "गूगल खोल दो", "खोलो गूगल", "ओपन गूगल"),
+        "youtube": ("open youtube", "youtube kholo", "youtube khol do", "youtube open karo", "यूट्यूब खोलो", "यूट्यूब खोल दो", "खोलो यूट्यूब", "ओपन यूट्यूब"),
+        "gmail": ("open gmail", "gmail kholo", "gmail khol do", "जीमेल खोलो", "खोलो जीमेल", "ओपन जीमेल"),
+        "github": ("open github", "github kholo", "github khol do", "गिटहब खोलो", "खोलो गिटहब", "ओपन गिटहब"),
+        "chatgpt": ("open chatgpt", "chatgpt kholo", "chat gpt kholo", "चैट जीपीटी खोलो"),
+        "linkedin": ("open linkedin", "linkedin kholo", "लिंक्डइन खोलो"),
+        "wikipedia": ("open wikipedia", "wikipedia kholo", "विकिपीडिया खोलो"),
+        "reddit": ("open reddit", "reddit kholo"),
+        "stackoverflow": ("open stackoverflow", "open stack overflow", "stackoverflow kholo"),
+    }
+    for site, phrases in website_phrases.items():
+        if command in phrases:
+            speak(open_website(site))
+            return True
 
-    open_prefixes = [
-        "open ",
-        "kholo ",
-        "khol do ",
-        "खोलो ",
-        "खोल दो "
-    ]
-
-    for prefix in open_prefixes:
+    for prefix in ("open ", "open karo ", "kholo ", "khol do ", "ओपन ", "खोलो ", "खोल दो "):
         if command.startswith(prefix):
             target = command[len(prefix):].strip()
             target = website_aliases.get(target, target)
-
-            result = open_website(target)
-            speak(result)
+            speak(open_website(target))
             return True
 
-    # -------------------------
-    # UNKNOWN COMMAND
-    # -------------------------
-
-    speak("Sorry, I did not understand. Please try another command.")
+    speak("Sorry, I did not understand. Please try saying the command again.")
     return True

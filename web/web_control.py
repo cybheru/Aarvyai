@@ -1,4 +1,4 @@
-"""Website shortcuts and web searches."""
+"""Allowlisted website shortcuts and web searches."""
 import webbrowser
 from urllib.parse import quote_plus
 
@@ -14,22 +14,39 @@ WEBSITES = {
     "reddit": "https://www.reddit.com",
 }
 
+ALIASES = {
+    "गूगल": "google", "यूट्यूब": "youtube", "जीमेल": "gmail",
+    "गिटहब": "github", "लिंक्डइन": "linkedin",
+    "विकिपीडिया": "wikipedia", "चैट जीपीटी": "chatgpt",
+    "stack overflow": "stackoverflow",
+}
+
 
 def open_website(name: str) -> str:
     name = name.lower().strip()
+    name = ALIASES.get(name, name)
     url = WEBSITES.get(name)
     if not url:
-        return "Website not found. Try Google, YouTube, Gmail, GitHub, ChatGPT, Wikipedia, LinkedIn, Reddit, or Stack Overflow."
-    webbrowser.open(url)
-    return f"Opening {name}."
+        return (
+            "Website not found. Try Google, YouTube, Gmail, GitHub, ChatGPT, "
+            "Wikipedia, LinkedIn, Reddit, or Stack Overflow."
+        )
+    try:
+        webbrowser.open(url)
+        return f"Opening {name}."
+    except Exception as error:
+        return f"Unable to open {name}: {error}"
 
 
 def _search(query: str, url: str, label: str) -> str:
     query = query.strip()
     if not query:
         return "Please tell me what to search."
-    webbrowser.open(url + quote_plus(query))
-    return f"Searching {label} for {query}."
+    try:
+        webbrowser.open(url + quote_plus(query))
+        return f"Searching {label} for {query}."
+    except Exception as error:
+        return f"Unable to search {label}: {error}"
 
 
 def google_search(query: str) -> str:

@@ -1,21 +1,60 @@
-"""Aarvyai V5: modular Windows voice assistant."""
+
+from voice.voice import (
+    speak,
+    listen,
+    wait_for_wake_word,
+    engine
+)
+
 from core.assistant import handle_command
-from voice.voice import listen, speak, stop_speech_engine
 
 
-def main() -> None:
+def main():
+
     print("=" * 45)
-    print("AARVYAI V5 - WINDOWS VOICE ASSISTANT")
+    print("       AARVYA AI - VERSION 7")
+    print("       WAKE WORD ASSISTANT")
     print("=" * 45)
-    speak("Hello! Aarvyai version 5 is ready.")
+
+    speak("Hello! AARVYA AI version 7 is ready.")
+    speak("Say Hey AARVYA to activate me.")
 
     try:
-        while handle_command(listen(), speak):
-            pass
+        while True:
+
+            # Wait for Hey AARVYA
+            activated = wait_for_wake_word()
+
+            if not activated:
+                print("Wake word listening stopped.")
+                break
+
+            # Wake word detected
+            speak("Yes, how can I help?")
+
+            # Listen for user's command
+            command = listen()
+
+            if not command:
+                speak("I could not hear your command.")
+                continue
+
+            # Handle command using V6 command system
+            keep_running = handle_command(command, speak)
+
+            if not keep_running:
+                break
+
     except KeyboardInterrupt:
-        print("\nAarvyai stopped by keyboard.")
+        print("\nAARVYA AI stopped by keyboard.")
+
     finally:
-        stop_speech_engine()
+        try:
+            engine.stop()
+        except Exception:
+            pass
+
+        print("AARVYA AI closed.")
 
 
 if __name__ == "__main__":

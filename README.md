@@ -58,7 +58,7 @@ Wait for Aarvyai to say it is listening for the wake word. Say **“Hey Aarvya�
 | “Google par search karo Python” | Opens Google results |
 | “YouTube par search karo music” | Opens YouTube results |
 | “Search GitHub for speech recognition” | Opens GitHub results |
-| “Wikipedia par khojo India” | Opens Wikipedia results |
+| “Wikipedia par search karo India” | Opens Wikipedia results |
 | “Search file for budget” or “File dhundo budget” | Lists matching filenames in the terminal |
 | “CPU dikhao”, “RAM dikhao”, “Battery dikhao” | Speaks system information |
 | “Stop” or “Band karo” | Exits Aarvyai |
